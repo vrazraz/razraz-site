@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import jsQR from 'jsqr'
-import { badgeLinks, drawTelegramQR, HEIGHT, TELEGRAM_BOX } from '../src/badge/print'
+import { badgeLinks, drawTelegramQR, HEIGHT, LANGUAGE_BUTTONS, TELEGRAM_BOX, WIDTH } from '../src/badge/print'
 import { getPetProjects } from '../src/content'
 import { parseHash, routeHash } from '../src/hooks'
 
 describe('Badge and portfolio navigation', () => {
+  it('keeps the language targets separate and above the first menu link', () => {
+    expect(LANGUAGE_BUTTONS.map(button => button.id)).toEqual(['en', 'ru'])
+    let edge = WIDTH / 2
+    for (const { id, left, top, width, height } of LANGUAGE_BUTTONS) {
+      expect(left).toBeGreaterThanOrEqual(edge)
+      expect(top + height).toBeLessThanOrEqual(badgeLinks(id)[0].top)
+      edge = left + width
+      expect(edge).toBeLessThanOrEqual(WIDTH)
+    }
+  })
   it('prints a scannable QR for the same Telegram profile as the back of the badge', () => {
     const { left, top, height: size } = TELEGRAM_BOX
     const pixels = new Uint8ClampedArray(size * size * 4).fill(255)

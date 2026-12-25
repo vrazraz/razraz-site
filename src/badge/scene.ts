@@ -194,6 +194,12 @@ export function mountBadge(host: HTMLElement, canvas: HTMLCanvasElement, plane: 
   narrow.addEventListener('change', reset, { signal })
   resize()
   return {
+    refreshPrint() {
+      for (const { material } of [front, back]) {
+        if (material.map) material.map.needsUpdate = true
+      }
+      draw()
+    },
     setDrag(next: BadgeDrag | null) {
       dragging = !!next && !docked
       if (next && !docked) {

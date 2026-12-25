@@ -90,9 +90,34 @@
 }
 .badge-face, .badge-links { position: absolute; inset: 0; width: 100%; border-radius: inherit; }
 .badge-face { outline: none; }
-.badge-telegram {
+.badge-telegram, .badge-language button {
   position: absolute;
   border-radius: 8px;
+}
+.badge-language button:focus-visible { outline: 2px solid #171716; outline-offset: -3px; }
+.badge-language svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #11110f;
+  pointer-events: none;
+}
+.badge-language [aria-pressed=false] svg { opacity: 0; }
+/* A sweep of the pen and a lighter return stroke, in print coordinates. */
+@media (prefers-reduced-motion: no-preference) {
+  .badge-language [aria-pressed=false] svg { transition: opacity 80ms ease-out; }
+  .badge-language path { clip-path: inset(0); }
+  .badge-language [aria-pressed=false] path {
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0s 80ms;
+  }
+  .badge-language [aria-pressed=false] path + path { clip-path: inset(0 0 0 100%); }
+  .badge-language [aria-pressed=true] path {
+    transition: clip-path 270ms cubic-bezier(.32, .04, .32, 1);
+  }
+  .badge-language [aria-pressed=true] path + path {
+    transition: clip-path 145ms ease-out 255ms;
+  }
 }
 .badge-telegram:hover::after {
   content: '';

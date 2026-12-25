@@ -15,6 +15,9 @@ const ROW_HEIGHT = 152
 const MENU_TOP = 198
 const CONTACT_TOP = 966
 export const TELEGRAM_BOX = { left: 28, top: 1173, width: 570, height: 264 }
+export const LANGUAGE_BUTTONS = (['en', 'ru'] as const).map((id, index) => ({
+  id, left: 620 + index * 150, top: 15, width: 150, height: 170,
+}))
 
 export function badgeLinks(lang: Lang) {
   const { sections } = STR[lang]
@@ -64,13 +67,9 @@ function code(c: Context, value: string, x: number, y: number, size: number) {
   c.fillText(value, x, y)
 }
 
-function header(c: Context, inset: number) {
+function header(c: Context) {
   c.fillStyle = PAPER
   c.fillRect(0, 0, WIDTH, HEIGHT)
-  c.fillStyle = INK
-  c.textAlign = 'right'
-  code(c, 'RAZRAZ.PRO', WIDTH - inset, 111, 30)
-  c.textAlign = 'left'
   const contact = c.createRadialGradient(506, 94, 21, 506, 94, 112)
   contact.addColorStop(0, '#190c0260')
   contact.addColorStop(1, '#190c0200')
@@ -78,8 +77,21 @@ function header(c: Context, inset: number) {
   c.fillRect(364, 0, 275, 230)
 }
 
+function languageSwitch(c: Context, lang: Lang) {
+  c.save()
+  c.textAlign = 'center'
+  for (const { id, left, top, width, height } of LANGUAGE_BUTTONS) {
+    const x = left + width / 2, y = top + height / 2
+    c.fillStyle = id === lang ? INK : '#686860'
+    text(c, id.toUpperCase(), x, y + 18, 52, 690, -2)
+  }
+  c.fillStyle = '#87877f'
+  text(c, '/', LANGUAGE_BUTTONS[1].left, SLOT_Y + 17, 47, 460, 0)
+  c.restore()
+}
+
 // Silver underprint keeps the small dark marks distinct on the deeper facets.
-function foilInk(c: Context) {
+function smileInk(c: Context) {
   c.fillStyle = c.strokeStyle = '#09090b'
   c.shadowColor = '#faf9f1be'
   c.shadowOffsetY = 0
@@ -109,7 +121,7 @@ function sticker(c: Context) {
   c.globalCompositeOperation = 'destination-out'
   c.fill()
   c.globalCompositeOperation = 'source-over'
-  foilInk(c)
+  smileInk(c)
   for (const x of [-26, 26]) {
     c.beginPath()
     c.ellipse(x, -29, 10, 24, 0, 0, Math.PI * 2)
@@ -154,7 +166,11 @@ function footer(c: Context) {
 }
 
 function front(c: Context, lang: Lang, photo: HTMLImageElement) {
-  header(c, 58)
+  header(c)
+  c.fillStyle = INK
+  c.textAlign = 'right'
+  code(c, 'RAZRAZ.PRO', WIDTH - 58, 111, 30)
+  c.textAlign = 'left'
   // Expose the same holographic layer as the sticker only inside the SVG.
   c.save()
   c.globalCompositeOperation = 'destination-out'
@@ -181,7 +197,8 @@ function front(c: Context, lang: Lang, photo: HTMLImageElement) {
 }
 
 function back(c: Context, lang: Lang) {
-  header(c, BACK_INSET)
+  header(c)
+  languageSwitch(c, lang)
   const ru = lang === 'ru'
   const right = WIDTH - BACK_INSET
   c.fillStyle = INK
@@ -197,22 +214,27 @@ function back(c: Context, lang: Lang) {
   }
   c.clearRect(0, 1304, WIDTH, HEIGHT - 1304)
   c.save()
-  foilInk(c)
+  c.fillStyle = '#fff'
+  c.shadowColor = '#0c0c1699'
+  c.shadowBlur = 9
+  c.shadowOffsetY = 2
   text(c, STR[lang].siteName, BACK_INSET - 3, 1399, 57, 690, -2.6)
   drawMark(c, right - 44, 1378, 88)
   c.restore()
 }
 
-export async function printBadge(face: HTMLCanvasElement, reverse: HTMLCanvasElement, lang: Lang) {
+export async function prepareBadge(face: HTMLCanvasElement, reverse: HTMLCanvasElement) {
   const photo = new Image()
   photo.src = import.meta.env.BASE_URL + 'avatar.webp'
   await Promise.allSettled([
     photo.decode(),
-    document.fonts.load('680 116px "Onest Variable"', STR[lang].siteName),
+    document.fonts.load('680 116px "Onest Variable"', STR.ru.siteName + STR.en.siteName),
     document.fonts.load('450 52px "Onest Variable"', site.tagline),
   ])
-  front(face.getContext('2d')!, lang, photo)
-  back(reverse.getContext('2d')!, lang)
-  // Don't expose the foil through a completely empty canvas during loading.
-  face.dataset.printed = reverse.dataset.printed = ''
+  return (lang: Lang) => {
+    front(face.getContext('2d')!, lang, photo)
+    back(reverse.getContext('2d')!, lang)
+    // Don't expose the foil through a completely empty canvas during loading.
+    face.dataset.printed = reverse.dataset.printed = ''
+  }
 }

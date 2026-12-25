@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowsClockwise } from '@phosphor-icons/react'
 import { bindBadgeDrag } from '../badge/drag'
-import { badgeLinks, HEIGHT, printBadge, TELEGRAM_BOX, WIDTH } from '../badge/print'
+import { badgeLinks, HEIGHT, LANGUAGE_BUTTONS, prepareBadge, TELEGRAM_BOX, WIDTH } from '../badge/print'
 import type { mountBadge } from '../badge/scene'
 import { telegramUrl } from '../content'
 import { isBadgeSection, routeHash, type Route } from '../hooks'
-import { useI18n } from '../i18n'
+import { useI18n, type Lang } from '../i18n'
 import { SECTIONS } from '../sections'
 import '../styles/standard.css'
 import '../styles/experiment.css'
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function Experiment({ route, navigate }: Props) {
-  const { lang, s } = useI18n()
+  const { lang, setLang, s } = useI18n()
   const ru = lang === 'ru'
   const section = isBadgeSection(route.section) ? SECTIONS.find(item => item.id === route.section) : undefined
   const docked = !!section
@@ -32,6 +32,8 @@ export function Experiment({ route, navigate }: Props) {
   const back = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof mountBadge>>(undefined)
   const pose = useRef({ showBack, docked })
+  const locale = useRef(lang)
+  const print = useRef<(lang: Lang) => void>(undefined)
   const flip = () => setReverse(value => !value)
 
   useLayoutEffect(() => {
@@ -61,6 +63,12 @@ export function Experiment({ route, navigate }: Props) {
   }, [showBack, docked])
 
   useEffect(() => {
+    locale.current = lang
+    print.current?.(lang)
+    engine.current?.refreshPrint()
+  }, [lang])
+
+  useEffect(() => {
     const holder = host.current!
     const viewport = scene.current!
     const surface = plane.current!
@@ -77,7 +85,12 @@ export function Experiment({ route, navigate }: Props) {
       engine.current = undefined
     }
     // The printed canvases double as a working pass when WebGL is unavailable.
-    Promise.all([import('../badge/scene'), printBadge(recto, verso, lang)]).then(([module]) => {
+    const printed = prepareBadge(recto, verso).then(paint => {
+      if (cancelled) return
+      print.current = paint
+      paint(locale.current)
+    })
+    Promise.all([import('../badge/scene'), printed]).then(([module]) => {
       if (cancelled) return
       engine.current = module.mountBadge(holder, viewport, surface, recto, verso, pose.current)
       if (engine.current) {
@@ -88,11 +101,12 @@ export function Experiment({ route, navigate }: Props) {
     viewport.addEventListener('webglcontextlost', fallback)
     return () => {
       cancelled = true
+      print.current = undefined
       unbind()
       viewport.removeEventListener('webglcontextlost', fallback)
       fallback()
     }
-  }, [lang])
+  }, [])
 
   const action = reverse ? (ru ? 'На лицевую сторону' : 'Show front') : (ru ? 'Перевернуть бейдж' : 'Flip badge')
   const returnLabel = ru ? 'Вернуть бейдж в центр' : 'Return badge to center'
@@ -123,6 +137,23 @@ export function Experiment({ route, navigate }: Props) {
                 height: TELEGRAM_BOX.height / HEIGHT * 100 + '%',
               }}
             />
+          )}
+          {showBack && (
+            <div role="group" aria-label={s.language} className="badge-language">
+              {LANGUAGE_BUTTONS.map(({ id, left, top, width, height }) => (
+                <button key={id} type="button" lang={id} aria-label={id === 'en' ? 'English' : 'Русский'}
+                  aria-pressed={lang === id} onClick={() => setLang(id)}
+                  style={{
+                    left: left / WIDTH * 100 + '%', top: top / HEIGHT * 100 + '%',
+                    width: width / WIDTH * 100 + '%', height: height / HEIGHT * 100 + '%',
+                  }}>
+                  <svg aria-hidden="true" viewBox="0 0 150 170" preserveAspectRatio="none">
+                    <path d="M25 122C23 120 29 117 36 116Q51 112 75 111C89 110 112 109 124 112Q130 115 122 116C102 115 90 116 73 117Q48 119 33 123Q27 125 25 122Z" />
+                    <path d="M123 113C103 115 69 120 49 128Q46 131 52 130C73 124 94 120 121 116Q127 115 123 113Z" />
+                  </svg>
+                </button>
+              ))}
+            </div>
           )}
           <nav id="badge-menu" className="badge-links" aria-label={s.navAria} hidden={!showBack}>
             {badgeLinks(lang).map(({ label, href, top, height }) => (
