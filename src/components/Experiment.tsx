@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowsClockwise } from '@phosphor-icons/react'
+import { bindBadgeDrag } from '../badge/drag'
 import { badgeLinks, HEIGHT, printBadge, TELEGRAM_BOX, WIDTH } from '../badge/print'
 import type { mountBadge } from '../badge/scene'
 import { telegramUrl } from '../content'
@@ -65,6 +66,10 @@ export function Experiment({ route, navigate }: Props) {
     const surface = plane.current!
     const recto = front.current!
     const verso = back.current!
+    const unbind = bindBadgeDrag(surface, () => !pose.current.docked, drag => {
+      if (engine.current) engine.current.setDrag(drag)
+      else surface.style.translate = drag ? `${drag.dx}px ${drag.dy}px` : ''
+    })
     let cancelled = false
     function fallback() {
       holder.classList.remove('is-3d')
@@ -75,11 +80,15 @@ export function Experiment({ route, navigate }: Props) {
     Promise.all([import('../badge/scene'), printBadge(recto, verso, lang)]).then(([module]) => {
       if (cancelled) return
       engine.current = module.mountBadge(holder, viewport, surface, recto, verso, pose.current)
-      if (engine.current) holder.classList.add('is-3d')
+      if (engine.current) {
+        surface.style.removeProperty('translate')
+        holder.classList.add('is-3d')
+      }
     }).catch(() => { if (!cancelled) fallback() })
     viewport.addEventListener('webglcontextlost', fallback)
     return () => {
       cancelled = true
+      unbind()
       viewport.removeEventListener('webglcontextlost', fallback)
       fallback()
     }

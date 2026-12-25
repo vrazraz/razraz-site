@@ -51,6 +51,16 @@
   touch-action: manipulation;
   backface-visibility: hidden;
 }
+.stage:not(.is-docked) .badge-print {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.badge-print[data-dragging], .badge-print[data-dragging] * { cursor: grabbing; }
+@media (prefers-reduced-motion: no-preference) {
+  .badge-stage:not(.is-3d) .badge-print:not([data-dragging]) {
+    transition: translate .48s cubic-bezier(.2, 1.45, .36, 1);
+  }
+}
 .badge-print canvas {
   width: 100%;
   height: 100%;
