@@ -1,127 +1,52 @@
-import { useEffect, useRef, useState } from 'react'
-import { SECTIONS } from '../sections'
-import type { Route, Theme } from '../hooks'
-import { BottomNav } from './BottomNav'
-import { GrainOverlay, StandardDecor, Vignette } from './Decor'
-import { ViewSwitcher, type ViewMode } from './ViewSwitcher'
-import { lampDelayStyle, lampSrc } from './FrameShell'
+import { useLayoutEffect, useRef } from 'react'
+import { IdentificationBadge } from '@phosphor-icons/react'
+import { PageLink } from '../frames/PageLink'
+import type { Route } from '../hooks'
 import { useI18n } from '../i18n'
+import { SECTIONS } from '../sections'
+import '../styles/standard.css'
 
 interface Props {
   route: Route
-  navigate: (section: string, postId?: string) => void
-  theme: Theme
-  onToggleTheme: () => void
-  viewMode: ViewMode
-  onChangeView: (m: ViewMode) => void
+  navigate: (section: string, detail?: string) => void
+  onExperiment: () => void
 }
 
-/** Стандартный режим: обычная вертикальная страница вместо канваса */
-export function StandardView({ route, navigate, theme, onToggleTheme, viewMode, onChangeView }: Props) {
-  const { s } = useI18n()
-  const refs = useRef<Record<string, HTMLElement | null>>({})
-  const rootRef = useRef<HTMLDivElement | null>(null)
-  const [visibleId, setVisibleId] = useState(route.section)
-  const started = useRef(false)
-  const scrollingTo = useRef<string | null>(null)
+export function StandardView({ route, navigate, onExperiment }: Props) {
+  const { s, lang } = useI18n()
+  const previous = useRef<Route | null>(null)
+  const sections = useRef<Record<string, HTMLElement | null>>({})
 
-  const scrollRaf = useRef(0)
+  useLayoutEffect(() => {
+    const last = previous.current
+    previous.current = route
 
-  /* Своя анимация: нативный smooth-scroll местами отключён/прерывается */
-  const scrollToSection = (id: string, smooth: boolean) => {
-    const el = refs.current[id]
-    const root = rootRef.current
-    if (!el || !root) return
-    const to = Math.max(0, el.offsetTop - 24)
-    cancelAnimationFrame(scrollRaf.current)
-    if (!smooth || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      root.scrollTop = to
-      return
-    }
-    const from = root.scrollTop
-    const dist = to - from
-    if (Math.abs(dist) < 2) return
-    const dur = Math.min(700, 300 + Math.abs(dist) * 0.12)
-    const start = performance.now()
-    const ease = (p: number) => 1 - Math.pow(1 - p, 3)
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / dur)
-      root.scrollTop = from + dist * ease(p)
-      if (p < 1) scrollRaf.current = requestAnimationFrame(step)
-    }
-    scrollRaf.current = requestAnimationFrame(step)
-  }
+    // Сохраняем место в длинном списке при открытии и закрытии кейса или поста.
+    if (last && (route.postId || route.projectSlug)) return
+    if (last?.section === route.section && (last.postId || last.projectSlug)) return
 
-  useEffect(() => () => cancelAnimationFrame(scrollRaf.current), [])
-
-  useEffect(() => {
-    scrollingTo.current = route.section
-    setVisibleId(route.section)
-    scrollToSection(route.section, started.current)
-    started.current = true
-    const t = window.setTimeout(() => {
-      scrollingTo.current = null
-    }, 900)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.section])
-
-  /* Подсветка активного раздела следует за скроллом */
-  const onScroll = () => {
-    if (scrollingTo.current) return
-    const root = rootRef.current
-    if (!root) return
-    const mid = root.scrollTop + root.clientHeight * 0.35
-    let current = SECTIONS[0].id
-    for (const s of SECTIONS) {
-      const el = refs.current[s.id]
-      if (el && el.offsetTop <= mid) current = s.id
-    }
-    setVisibleId(current)
-  }
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const behavior = last && !reduceMotion ? 'smooth' : 'instant'
+    if (route.section === 'about') window.scrollTo({ top: 0, behavior })
+    else sections.current[route.section]?.scrollIntoView({ behavior })
+  }, [route])
 
   return (
-    <div ref={rootRef} className="standard" onScroll={onScroll}>
-      <GrainOverlay />
-      <StandardDecor />
-      <div className="standard__inner">
-        {SECTIONS.map((sec) => (
-          <section
-            key={sec.id}
-            ref={(el) => {
-              refs.current[sec.id] = el
-            }}
-            className="standard__section toon-panel"
-            aria-label={s.sections[sec.id]}
-          >
-            <img
-              key={visibleId === sec.id ? 'on' : 'off'}
-              className={'frame__lamp' + (visibleId === sec.id ? ' frame__lamp--on' : '')}
-              style={lampDelayStyle(sec.id)}
-              src={lampSrc(visibleId === sec.id, theme)}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-            />
-            <div className="standard__body">{sec.render(navigate)}</div>
-          </section>
-        ))}
-      </div>
-      <Vignette />
-      <ViewSwitcher mode={viewMode} onChange={onChangeView} />
-      <BottomNav
-        sections={SECTIONS}
-        active={visibleId}
-        onSelect={(id) => {
-          if (id === route.section) {
-            scrollToSection(id, true)
-          } else {
-            navigate(id)
-          }
-        }}
-        theme={theme}
-        onToggleTheme={onToggleTheme}
-      />
-    </div>
+    <main className="standard">
+      <PageLink href="#/about" className="standard__experiment" onOpen={onExperiment}>
+        <IdentificationBadge size={24} aria-hidden />
+        {lang === 'ru' ? 'К бейджу' : 'View badge'}
+      </PageLink>
+      {SECTIONS.map(({ id, render }) => (
+        <section
+          key={id}
+          ref={(el) => { sections.current[id] = el }}
+          className={`standard__section standard__${id}`}
+          aria-label={s.sections[id]}
+        >
+          {render(navigate)}
+        </section>
+      ))}
+    </main>
   )
 }

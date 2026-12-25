@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
-/* ===== Тема ===== */
 export type Theme = 'dark' | 'light'
-const THEME_KEY = 'theme'
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem(THEME_KEY) as Theme) || 'dark',
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem('theme') === 'light' ? 'light' : 'dark',
   )
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem(THEME_KEY, theme)
+    localStorage.setItem('theme', theme)
   }, [theme])
   const toggleTheme = useCallback(
     () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
@@ -19,48 +17,56 @@ export function useTheme() {
   return { theme, toggleTheme }
 }
 
-/* ===== Мобильный режим: узкий экран либо тач без мыши ===== */
-const MOBILE_QUERY = '(max-width: 767px), ((pointer: coarse) and (hover: none))'
-
-export function useIsMobile() {
-  const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches)
-  useEffect(() => {
-    const mq = window.matchMedia(MOBILE_QUERY)
-    const onChange = () => setMobile(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return mobile
-}
-
-/* ===== Hash-роутинг: #/about, #/blog, #/blog/<id> ===== */
 export interface Route {
+  page: boolean
   section: string
   postId: string | null
   projectSlug: string | null
 }
 
-export const SECTION_IDS = ['about', 'projects', 'blog', 'resume'] as const
+export const BADGE_SECTIONS = ['projects', 'pet-projects', 'blog', 'resume'] as const
+export const SECTION_IDS = ['about', ...BADGE_SECTIONS, 'skills'] as const
 
-function parseHash(): Route {
-  const parts = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
-  const section = (SECTION_IDS as readonly string[]).includes(parts[0]) ? parts[0] : 'about'
+export const isBadgeSection = (section: string) => BADGE_SECTIONS.some(id => id === section)
+
+export function parseHash(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  const page = parts[0] === 'page'
+  const badge = parts[0] === 'badge' && isBadgeSection(parts[1])
+  if (page || badge) parts.shift()
+  const section = SECTION_IDS.find((name) => name === parts[0]) ?? 'about'
+  let detail: string | null = null
+  if (parts[1]) {
+    try { detail = decodeURIComponent(parts[1]) } catch { /* Ignore a malformed detail slug. */ }
+  }
   return {
+    // Keep legacy standalone section links in the regular portfolio.
+    page: page || (!badge && !detail && section !== 'about'),
     section,
-    postId: section === 'blog' && parts[1] ? parts[1] : null,
-    projectSlug: section === 'projects' && parts[1] ? decodeURIComponent(parts[1]) : null,
+    postId: section === 'blog' ? detail : null,
+    projectSlug: section === 'projects' || section === 'pet-projects' ? detail : null,
   }
 }
 
+export function routeHash(page: boolean, section: string, detail?: string) {
+  if (section === 'about') return page ? '#/page' : '#/about'
+  const prefix = page ? 'page/' : isBadgeSection(section) ? 'badge/' : ''
+  return '#/' + prefix + section + (detail ? '/' + encodeURIComponent(detail) : '')
+}
+
+const currentRoute = () => parseHash(window.location.hash)
+
 export function useHashRoute() {
-  const [route, setRoute] = useState<Route>(parseHash)
+  const [route, setRoute] = useState(currentRoute)
   useEffect(() => {
-    const onChange = () => setRoute(parseHash())
+    const onChange = () => setRoute(currentRoute())
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
   const navigate = useCallback((section: string, detail?: string) => {
-    window.location.hash = detail ? `/${section}/${encodeURIComponent(detail)}` : `/${section}`
-  }, [])
+    const next = routeHash(route.page, section, detail)
+    if (next === window.location.hash) setRoute(currentRoute())
+    else window.location.hash = next
+  }, [route.page])
   return { route, navigate }
 }

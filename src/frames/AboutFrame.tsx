@@ -1,75 +1,54 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Copy } from '@phosphor-icons/react'
 import { getFrameDoc, site } from '../content'
 import { useI18n } from '../i18n'
 
 export function AboutFrame() {
   const { lang, s } = useI18n()
-  const doc = getFrameDoc(lang, 'about')
-  const title = (doc.meta.title ?? s.sections.about).replace(/\.$/, '')
-  const [avatarOk, setAvatarOk] = useState(true)
+  const { meta, html } = getFrameDoc(lang, 'about')
   const [copied, setCopied] = useState(false)
+  const feedback = useRef<number | undefined>(undefined)
 
-  const markCopied = () => {
+  useEffect(() => () => window.clearTimeout(feedback.current), [])
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(site.email)
+    } catch {
+      // Без доступа к Clipboard API оставляем адрес выделенным для ручного копирования.
+      const email = document.querySelector(`.standard__about a[href="mailto:${site.email}"]`)
+      if (!email) return
+      const selection = window.getSelection()
+      selection?.selectAllChildren(email)
+      if (!document.execCommand('copy')) return
+      selection?.removeAllRanges()
+    }
     setCopied(true)
-    window.setTimeout(() => setCopied(false), 1600)
-  }
-
-  const copyEmail = () => {
-    navigator.clipboard
-      .writeText(site.email)
-      .then(markCopied)
-      .catch(() => {
-        /* фолбэк для окружений без Clipboard API */
-        const ta = document.createElement('textarea')
-        ta.value = site.email
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        try {
-          if (document.execCommand('copy')) markCopied()
-        } finally {
-          ta.remove()
-        }
-      })
+    window.clearTimeout(feedback.current)
+    feedback.current = window.setTimeout(() => setCopied(false), 1800)
   }
 
   return (
     <>
-      <header className="about-head">
-        {avatarOk && (
-          <span className="about-avatar-wrap ray-glow">
-            <span className="about-avatar">
-              <img
-                src={`${import.meta.env.BASE_URL}avatar.webp`}
-                alt={s.siteName}
-                width={104}
-                height={104}
-                onError={() => setAvatarOk(false)}
-              />
-            </span>
-          </span>
-        )}
-        <div className="about-head__text">
-          <h1 className="frame-title">
-            {title}
-          </h1>
-          {doc.meta.subtitle && <p className="frame-subtitle">{doc.meta.subtitle}</p>}
-        </div>
-      </header>
-      <div className="md" dangerouslySetInnerHTML={{ __html: doc.html }} />
-      <div className="chips">
-        {site.social.map((so) =>
-          so.label === 'Gmail' ? (
-            <button key={so.label} className="chip interactive" onClick={copyEmail}>
-              {copied ? s.copied : s.copyEmail}
-            </button>
-          ) : (
-            <a key={so.label} className="chip interactive" href={so.url} target="_blank" rel="noreferrer">
-              {so.label}
-            </a>
-          ),
-        )}
+      <img
+        className="profile-photo"
+        src={`${import.meta.env.BASE_URL}avatar.webp`}
+        alt={s.siteName}
+        width={104}
+        height={104}
+      />
+      <h1>{meta.title ?? s.sections.about}</h1>
+      {meta.subtitle && !html.includes(meta.subtitle) && <p>{meta.subtitle}</p>}
+      <div className="profile-bio" dangerouslySetInnerHTML={{ __html: html }} />
+      <div className="profile-social">
+        {site.social.filter(({ url }) => !html.includes(url)).map(({ label, url }) => (
+          <a key={url} href={url} target="_blank" rel="noreferrer">
+            {label} <ArrowUpRight aria-hidden />
+          </a>
+        ))}
+        <button type="button" onClick={copyEmail} aria-live="polite">
+          <Copy aria-hidden /> {copied ? s.copied : s.copyEmail}
+        </button>
       </div>
     </>
   )

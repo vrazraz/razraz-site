@@ -60,7 +60,7 @@ function page(opts: {
   <meta name="description" content="${escapeHtml(opts.description)}" />
   <link rel="canonical" href="${opts.canonical}" />
 ${alt}
-  <link rel="icon" type="image/png" href="${ORIGIN}/glight1.png" />
+  <link rel="icon" type="image/svg+xml" href="${ORIGIN}/badge.svg" />
   <style>${STATIC_STYLE}
   </style>
 </head>
@@ -218,5 +218,14 @@ ${caseUrls}
 // base: './' — сайт работает и на <user>.github.io/<repo>, и на своём домене
 export default defineConfig({
   base: './',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.endsWith('/three/build/three.core.js')) return 'three-core'
+        },
+      },
+    },
+  },
   plugins: [markdownDocs(), react(), seoArtifacts()],
 })

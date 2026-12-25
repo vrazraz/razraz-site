@@ -23,12 +23,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     const s = STR[localStorage.getItem('lang') === 'en' ? 'en' : 'ru']
     return (
       <div className="crash">
-        <div className="crash__panel toon-panel">
+        <div className="crash__panel">
           <h1 className="crash__title">
             {s.crashTitle}
           </h1>
           <p className="crash__text">{s.crashText}</p>
-          <button className="crash__reload interactive" onClick={() => window.location.reload()}>
+          <button className="crash__reload" onClick={() => window.location.reload()}>
             {s.reload}
           </button>
         </div>

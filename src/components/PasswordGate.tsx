@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { LockSimple } from '@phosphor-icons/react'
+import { telegramUrl } from '../content'
 import { useI18n } from '../i18n'
+import { Modal } from './Modal'
 
 const NDA_PASSWORD = '1234'
 
@@ -7,33 +10,16 @@ export function PasswordGate({
   title,
   onSuccess,
   onClose,
-  onTripleFail,
 }: {
   title: string
   onSuccess: () => void
   onClose: () => void
-  onTripleFail?: () => void
 }) {
   const { s } = useI18n()
   const [value, setValue] = useState('')
   const [error, setError] = useState(false)
-  const fails = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
-
-  /* Пузырь «Ай да хакер!» грузится заранее, чтобы при верном пароле
-     появиться мгновенно, а не прорисовываться по частям */
-  useEffect(() => {
-    new Image().src = `${import.meta.env.BASE_URL}hacker-bubble.webp`
-  }, [])
-
-  useEffect(() => {
-    inputRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const errorId = useId()
 
   const submit = () => {
     if (value === NDA_PASSWORD) {
@@ -42,25 +28,24 @@ export function PasswordGate({
       setError(true)
       setValue('')
       inputRef.current?.focus()
-      fails.current += 1
-      if (fails.current % 3 === 0) onTripleFail?.()
     }
   }
 
   return (
-    <>
-      <div className="post-backdrop" onClick={onClose} />
-      <div
-        className={'pass-gate toon-panel' + (error ? ' pass-gate--error' : '')}
-        role="dialog"
-        aria-label={s.ndaTitle}
-      >
-        <h3 className="pass-gate__title">
-          {s.ndaTitle}
-        </h3>
-        <p className="pass-gate__text">{s.ndaText(title)}</p>
+    <Modal
+      variant="gate"
+      label={s.ndaTitle}
+      onClose={onClose}
+      toolbar={<LockSimple size={25} aria-hidden />}
+    >
+      <div className="modal__body">
+        <h2 className="modal__title">{s.ndaTitle}</h2>
+        <p>
+          {s.ndaText(title)}{' '}
+          <a href={telegramUrl} target="_blank" rel="noreferrer">{s.ndaRequest}</a>.
+        </p>
         <form
-          className="pass-gate__row"
+          className="gate-form"
           onSubmit={(e) => {
             e.preventDefault()
             submit()
@@ -68,8 +53,8 @@ export function PasswordGate({
         >
           <input
             ref={inputRef}
-            className="pass-gate__input"
             type="password"
+            autoComplete="current-password"
             inputMode="numeric"
             placeholder={s.password}
             value={value}
@@ -78,13 +63,13 @@ export function PasswordGate({
               setError(false)
             }}
             aria-label={s.password}
+            aria-invalid={error}
+            aria-describedby={error ? errorId : undefined}
           />
-          <button type="submit" className="pass-gate__submit interactive">
-            {s.open}
-          </button>
+          <button type="submit">{s.open}</button>
         </form>
-        {error && <p className="pass-gate__error">{s.wrongPassword}</p>}
+        {error && <p className="gate-error" id={errorId} role="alert">{s.wrongPassword}</p>}
       </div>
-    </>
+    </Modal>
   )
 }

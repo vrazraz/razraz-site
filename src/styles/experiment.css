@@ -1,0 +1,291 @@
+.stage {
+  --badge-width: min(42dvh, 72vw);
+  --peek: clamp(46px, min(12vw, var(--badge-width) * .32), 152px);
+  --pull: clamp(40px, 5.6vmin, 56px);
+  --edge: clamp(22px, 4.6vmin, 60px);
+  --signal: #b2ff38;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
+  width: 100%;
+  height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(ellipse 69% 86% at 43% 38%, #303034, #19191b 53%, #0c0c0e 94%);
+  color: #faf9f5;
+  font: 450 16px/1.3 'Onest Variable', sans-serif;
+  letter-spacing: -.025em;
+}
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .085;
+  background-image: var(--grain);
+}
+
+.badge-stage, .badge-scene {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.badge-scene {
+  visibility: hidden;
+  filter: drop-shadow(1.5vmin 2.7vmin 2.7vmin #0007);
+}
+.badge-stage.is-3d .badge-scene { visibility: visible; }
+.badge-print {
+  width: var(--badge-width);
+  aspect-ratio: 1000 / 1450;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-5deg);
+  border-radius: 5.5% / 3.8%;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  backface-visibility: hidden;
+}
+.badge-print canvas {
+  width: 100%;
+  height: 100%;
+  vertical-align: top;
+  border-radius: inherit;
+  box-shadow: .5em 1em 3em #0005;
+}
+.is-3d .badge-print canvas { display: none; }
+.badge-stage:not(.is-3d) .badge-print::before {
+  content: '';
+  position: absolute;
+  bottom: 93%;
+  left: 42%;
+  height: 70vh;
+  width: 16%;
+  z-index: -1;
+  background: var(--signal);
+}
+/* Only the clear parts of the print reveal the static foil beneath it. */
+.badge-stage:not(.is-3d) .badge-print canvas[data-printed] {
+  background:
+    var(--grain),
+    url('../assets/foil.svg') center / 36% auto,
+    repeating-linear-gradient(124deg, #5942ff, #249ce4 3%, #3edcad 5%, #bddb44 8%,
+      #ee7926 11%, #c4205f 13%, #5942ff 16%);
+  background-blend-mode: soft-light, normal, normal;
+}
+.badge-face, .badge-links { position: absolute; inset: 0; width: 100%; border-radius: inherit; }
+.badge-face { outline: none; }
+.badge-telegram {
+  position: absolute;
+  border-radius: 8px;
+}
+.badge-telegram:hover::after {
+  content: '';
+  position: absolute;
+  inset: 62% 7% auto 49%;
+  border-bottom: 1px solid #171716;
+}
+.badge-links { pointer-events: none; }
+.badge-links a {
+  position: absolute;
+  pointer-events: auto;
+  left: 5%;
+  width: 90%;
+  border-radius: 8px;
+  transition: background-color .17s;
+}
+.badge-links span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.badge-links a:focus-visible, .badge-telegram:focus-visible { outline-color: #487c06; }
+.badge-links a:focus-visible, .badge-links a:hover { background-color: color-mix(in srgb, var(--signal) 46%, transparent); }
+
+.badge-flip {
+  position: absolute;
+  z-index: 1;
+  transition: opacity .3s .37s, visibility 0s .33s, background .2s, border-color .2s;
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .62em;
+  padding: .78em 1.3em;
+  border: 1px solid #ffffff40;
+  background: #ffffff06;
+  border-radius: 99px;
+  line-height: 1.1;
+  color: #f3f2ef;
+  font-size: clamp(14px, 1.88dvh, 19px);
+  white-space: nowrap;
+  letter-spacing: -.025em;
+}
+.badge-flip svg { transition: transform .45s; }
+.badge-flip[aria-expanded=true] svg { transform: rotate(180deg); }
+.badge-flip:hover { border-color: #ffffff88; background: #ffffff12; }
+
+@media (max-aspect-ratio: 4/5), (max-width: 670px) and (orientation: portrait) {
+  .stage { --badge-width: min(37dvh, 72vw); }
+  .badge-flip { bottom: auto; top: calc(53% + var(--badge-width) * .82); }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .stage { --edge: 4vmin; --badge-width: 39dvh; }
+  .badge-flip { padding: .5em 1em; font-size: 13px; }
+}
+
+/* Translate the entire 3D viewport and its projected hit targets together. */
+.badge-stage {
+  transition: transform .72s cubic-bezier(.55, 0, .14, 1);
+}
+.is-docked .badge-stage {
+  transform: translateX(calc(-50% - var(--badge-width) / 2 + var(--peek)));
+}
+.is-docked .badge-flip {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .15s, visibility 0s .15s;
+}
+/* Include the bevel just outside the printed face in the return target. */
+.is-docked .badge-face::before {
+  content: '';
+  position: absolute;
+  inset: -2%;
+  border-radius: inherit;
+}
+.badge-pull {
+  position: absolute;
+  top: 39%;
+  right: 0;
+  translate: 45% -50%;
+  display: grid;
+  place-items: center;
+  width: var(--pull);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #171614;
+  background: var(--signal);
+  box-shadow: 0 4px 17px #0004;
+  animation: pull-in .24s .45s backwards;
+  transition: scale .22s, background .22s;
+}
+.badge-face:is(:hover, :focus-visible) .badge-pull {
+  background: color-mix(in srgb, var(--signal) 75%, white);
+  scale: 1.13;
+}
+.badge-face:focus-visible .badge-pull { outline: 2px solid white; outline-offset: 4px; }
+@keyframes pull-in {
+  from { opacity: 0; scale: .78; }
+}
+
+/* Only the contents on the right scroll. The edge acts as a fixed handle. */
+.badge-reader {
+  position: absolute;
+  inset: 0 0 0 calc(var(--peek) + var(--pull) * .62 + var(--badge-width) * .05);
+  outline: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #ffffff42 transparent;
+  color-scheme: dark;
+  animation: reader-out .22s ease-in both;
+}
+.is-docked .badge-reader {
+  animation: reader-in .44s .32s cubic-bezier(.2,.65,.25,1) backwards;
+}
+@keyframes reader-in {
+  from { opacity: 0; transform: translateX(min(6vw, 76px)); }
+}
+@keyframes reader-out {
+  to { opacity: 0; transform: translateX(4vw); }
+}
+
+.badge-content {
+  --ink: #faf9f5;
+  --muted: #aca9a7;
+  --accent: var(--signal);
+  --line: #ffffff24;
+  --surface: #ffffff0c;
+  --gutter: clamp(28px, 5vw, 94px);
+  width: min(936px, 100% - 2 * var(--gutter));
+  padding-block: clamp(40px, 8dvh, 112px) clamp(60px, 10dvh, 132px);
+}
+.badge-content :is(a, button) { scroll-margin-top: 16px; }
+.badge-content h2 {
+  font-size: clamp(52px, 7.9vw, 106px);
+  font-weight: 450;
+  letter-spacing: -.058em;
+  margin-bottom: .54em;
+}
+.badge-content h2::after {
+  content: '';
+  display: inline-block;
+  vertical-align: top;
+  width: .43em;
+  aspect-ratio: 1;
+  margin: .13em 0 0 .14em;
+  background: var(--signal);
+  mask: center / contain no-repeat url('../assets/razraz-mark.svg');
+}
+.badge-content h3 {
+  font-size: clamp(22px, 2.6vw, 35px);
+  font-weight: 500;
+  line-height: 1.12;
+}
+.badge-content :is(.case-index, .career) { gap: 0; }
+.badge-content :is(.case-index, .post-index, .career) > li {
+  border-top: 1px solid var(--line);
+}
+.badge-content .case-link {
+  padding-block: clamp(20px, 2vw, 30px);
+  grid-template-columns: 25% minmax(0, 1fr) auto;
+}
+.badge-content .case-thumbnail { position: relative; aspect-ratio: 1.65; }
+.badge-content .case-thumbnail .is-private { filter: blur(12px) brightness(.57); }
+.badge-content .case-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  color: #fff;
+}
+.badge-content .case-arrow { rotate: -45deg; }
+.badge-content .case-meta > span { color: var(--signal); }
+.badge-content .post-index a {
+  padding-block: clamp(18px, 2vw, 28px);
+  font-size: clamp(20px, 2.1vw, 30px);
+  font-weight: 460;
+  line-height: 1.22;
+}
+.badge-content .post-index span small { margin-top: .6em; }
+.badge-content .career li { padding-block: clamp(24px, 3vw, 42px); }
+.badge-content .career-role { color: var(--signal); font-weight: 500; }
+.badge-content .career p:not(.career-role) { color: #c3c2c4; }
+
+@media (max-width: 760px) {
+  .badge-reader { left: calc(var(--peek) + var(--pull) * .66); }
+  .badge-content {
+    --gutter: clamp(15px, 4vw, 28px);
+    padding-block: max(32px, env(safe-area-inset-top)) 64px;
+  }
+  .badge-content h2 { font-size: clamp(34px, 10vw, 60px); margin-bottom: .7em; }
+  .badge-content h3 { font-size: clamp(19px, 4.6vw, 24px); }
+  .badge-content .case-link { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .badge-content .case-thumbnail { aspect-ratio: 2; }
+  .badge-content .case-info { grid-column: 1; }
+  .badge-content .case-arrow { display: none; }
+  .badge-content :is(.post-index a, .career li) { grid-template-columns: 1fr; gap: 10px; }
+  .badge-content .post-index a { font-size: 19px; }
+  .badge-content :is(.post-index time, .post-index small, .career > li > span) { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage * { animation-delay: 0s !important; transition-delay: 0s !important; }
+}

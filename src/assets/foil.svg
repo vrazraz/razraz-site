@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+  <defs>
+    <linearGradient id="steel" x1="0" x2=".8" y1="0" y2=".6">
+      <stop stop-color="#9b9a97"/>
+      <stop offset=".55" stop-color="#564f55"/>
+      <stop offset="1" stop-color="#8d8b92"/>
+    </linearGradient>
+  </defs>
+  <!-- Translucent facets let the spectrum underneath show through. -->
+  <path fill="url(#steel)" d="M0 0H240V180H0Z
+    M3 54L56 40L48 86Z M57 8L124 0L86 24Z M118 52L126 91L151 53Z
+    M180 13L225 48L204 61Z M41 112L92 94L88 140Z
+    M123 111L183 129L135 152Z M195 86L239 143L221 97Z M16 163L54 157L78 180Z"
+    fill-rule="evenodd"/>
+  <path fill="#28242c" opacity=".48" d="M0 0L56 40L3 54Z M57 8L86 24L48 86Z
+    M151 53L126 91L204 61Z M204 61L240 35V81Z M0 125L41 112L54 157Z
+    M92 94L123 111L88 140Z M183 129L156 180L239 143Z"/>
+  <path fill="#d9d3c9" opacity=".3" d="M0 0L57 8L56 40Z M86 24L118 52L126 91Z
+    M124 0L180 13L151 53Z M0 54L48 86L41 112Z M54 157L88 140L123 180Z
+    M195 86L126 91L183 129Z M225 48L240 35V0Z"/>
+</svg>

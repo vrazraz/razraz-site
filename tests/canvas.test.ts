@@ -1,28 +1,85 @@
-import { describe, it, expect } from 'vitest'
-import { visibleArea, MIN_SCALE, MAX_SCALE } from '../src/canvas/useCanvasEngine'
+import { describe, expect, it } from 'vitest'
+import jsQR from 'jsqr'
+import { badgeLinks, drawTelegramQR, HEIGHT, TELEGRAM_BOX } from '../src/badge/print'
+import { getPetProjects } from '../src/content'
+import { parseHash, routeHash } from '../src/hooks'
 
-const rect = { x: 0, y: 0, w: 100, h: 100 }
-
-describe('visibleArea', () => {
-  it('фрейм целиком во вьюпорте — полная площадь', () => {
-    expect(visibleArea(rect, { x: 10, y: 10, scale: 1 }, 500, 500)).toBe(100 * 100)
+describe('Badge and portfolio navigation', () => {
+  it('prints a scannable QR for the same Telegram profile as the back of the badge', () => {
+    const { left, top, height: size } = TELEGRAM_BOX
+    const pixels = new Uint8ClampedArray(size * size * 4).fill(255)
+    drawTelegramQR({
+      fillRect(x, y, width, height) {
+        for (let row = y - top; row < y - top + height; row++) {
+          const start = row * size + x - left
+          for (let i = start; i < start + width; i++) pixels.fill(0, i * 4, i * 4 + 3)
+        }
+      },
+    })
+    const decoded = jsQR(pixels, size, size)?.data
+    expect(decoded).toBe('https://t.me/nafanyah')
+    expect(badgeLinks('ru').find(link => link.label === 'Telegram')?.href).toBe(decoded)
   })
-
-  it('фрейм за пределами вьюпорта — ноль', () => {
-    expect(visibleArea(rect, { x: -1000, y: 0, scale: 1 }, 500, 500)).toBe(0)
+  it.each(['ru', 'en'] as const)('uses non-overlapping native link targets in %s', lang => {
+    const links = badgeLinks(lang)
+    expect(links.map(row => row.href)).toEqual([
+      '#/badge/projects', '#/badge/pet-projects', '#/badge/blog', '#/badge/resume',
+      'https://t.me/nafanyah', 'mailto:v.maticyn@gmail.com',
+    ])
+    expect(links[0].label).toBe(lang === 'ru' ? 'Портфолио' : 'Portfolio')
+    expect(links[1].label).toBe(lang === 'ru' ? 'Пет проекты' : 'Side projects')
+    let end = 0
+    for (const row of links) {
+      expect(row.top).toBeGreaterThanOrEqual(end)
+      expect(row.label.length).toBeGreaterThan(0)
+      end = row.top + row.height
+      expect(end).toBeLessThan(HEIGHT)
+    }
   })
-
-  it('частичное перекрытие считается по пересечению', () => {
-    // левая половина фрейма за левым краем
-    expect(visibleArea(rect, { x: -50, y: 0, scale: 1 }, 500, 500)).toBe(50 * 100)
+  it('returns to the badge on the home route and keeps the regular page separate', () => {
+    expect(parseHash('')).toMatchObject({ page: false, section: 'about' })
+    expect(routeHash(false, 'about')).toBe('#/about')
+    expect(routeHash(true, 'about')).toBe('#/page')
+    expect(parseHash('#/about').page).toBe(false)
+    expect(parseHash('#/page').page).toBe(true)
+    expect(parseHash(routeHash(false, 'skills'))).toMatchObject({ page: true, section: 'skills' })
   })
-
-  it('масштаб влияет на экранную площадь', () => {
-    expect(visibleArea(rect, { x: 0, y: 0, scale: 0.5 }, 500, 500)).toBe(50 * 50)
+  it.each(['projects', 'pet-projects', 'blog', 'resume'])('keeps %s in the selected mode', section => {
+    const badge = routeHash(false, section)
+    const page = routeHash(true, section)
+    expect(badge).toBe(`#/badge/${section}`)
+    expect(page).toBe(`#/page/${section}`)
+    expect(parseHash(badge)).toEqual({ page: false, section, postId: null, projectSlug: null })
+    expect(parseHash(page)).toMatchObject({ page: true, section })
+    expect(parseHash(`#/${section}`)).toEqual(parseHash(page))
   })
-
-  it('границы зума заданы разумно', () => {
-    expect(MIN_SCALE).toBeLessThan(MAX_SCALE)
-    expect(MIN_SCALE).toBeGreaterThan(0)
+  it.each([true, false])('preserves the view when opening details (page = %s)', page => {
+    const slug = 'case/example 1'
+    const url = routeHash(page, 'projects', slug)
+    expect(url).toBe(`#/${page ? 'page' : 'badge'}/projects/case%2Fexample%201`)
+    expect(parseHash(url)).toEqual({ page, section: 'projects', projectSlug: slug, postId: null })
+    const post = parseHash(routeHash(page, 'blog', '827'))
+    expect(post).toEqual({ page, section: 'blog', projectSlug: null, postId: '827' })
+    expect(parseHash(routeHash(post.page, post.section))).toMatchObject({ page, section: 'blog', postId: null })
+    const pet = parseHash(routeHash(page, 'pet-projects', 'skreen2go'))
+    expect(pet).toEqual({ page, section: 'pet-projects', projectSlug: 'skreen2go', postId: null })
+    expect(parseHash(routeHash(pet.page, pet.section))).toEqual({
+      page, section: 'pet-projects', projectSlug: null, postId: null,
+    })
+  })
+  it.each(['ru', 'en'] as const)('keeps the side projects in order with their public links in %s', lang => {
+    const projects = getPetProjects(lang)
+    expect(projects.map(({ id, title, github, post }) => [id, title, github, post?.id])).toEqual([
+      ['forma', 'Forma', undefined, undefined],
+      ['skreen2go', 'Skreen2Go', 'https://github.com/vrazraz/skreen2go', '997'],
+      ['spaci', 'Spaci', 'https://github.com/vrazraz/spaci', undefined],
+      ['drive2die', 'drive2die', undefined, '1005'],
+    ])
+  })
+  it('retains existing case URLs', () => {
+    expect(parseHash('#/projects/03-submarine')).toMatchObject({ page: false, projectSlug: '03-submarine' })
+  })
+  it('ignores malformed detail slugs without leaving the badge', () => {
+    expect(parseHash('#/badge/projects/%xx')).toEqual(parseHash('#/badge/projects'))
   })
 })

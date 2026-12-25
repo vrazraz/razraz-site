@@ -1,0 +1,54 @@
+[
+  {
+    "id": "forma",
+    "title": "Forma",
+    "ru": {
+      "kind": "Редактор",
+      "description": "Редактор интерфейсов для браузера и macOS. В Forma можно собрать экран из компонентов, настроить Auto Layout и связать экраны в интерактивный прототип. По ссылке коллеги могут вместе редактировать макет и оставлять комментарии прямо на холсте."
+    },
+    "en": {
+      "kind": "Design tool",
+      "description": "An interface design tool for the browser and macOS. Build screens with components and Auto Layout, then link them into an interactive prototype. Share a link so teammates can edit together and leave comments on the canvas."
+    }
+  },
+  {
+    "id": "skreen2go",
+    "title": "Skreen2Go",
+    "github": "https://github.com/vrazraz/skreen2go",
+    "postId": "997",
+    "ru": {
+      "kind": "Утилита",
+      "description": "Приложение для скриншотов и записи экрана на macOS. Выделяешь область, и рядом появляется панель со стрелками, рамками и текстом. Из неё же можно начать запись видео с системным звуком и микрофоном."
+    },
+    "en": {
+      "kind": "Utility",
+      "description": "A screenshot and screen recording app for macOS. Select an area to bring up a toolbar with arrows, shapes and text. The same toolbar lets you record video with system audio and microphone input."
+    }
+  },
+  {
+    "id": "spaci",
+    "title": "Spaci",
+    "github": "https://github.com/vrazraz/spaci",
+    "ru": {
+      "kind": "Визуализация",
+      "description": "Spaci показывает, что занимает место на диске в Windows. Каждое кольцо диаграммы соответствует уровню вложенности папок. По клику на сектор можно заглянуть внутрь папки, найти крупные файлы и открыть их в Проводнике."
+    },
+    "en": {
+      "kind": "Visualization",
+      "description": "Spaci shows what takes up disk space on Windows. Each ring of the chart represents a level in the folder tree. Click a segment to explore a folder, spot large files and open them in File Explorer."
+    }
+  },
+  {
+    "id": "drive2die",
+    "title": "drive2die",
+    "postId": "1005",
+    "ru": {
+      "kind": "Игра",
+      "description": "Многопользовательские гонки на выживание от первого лица на Unreal Engine 5. Игроки собирают машины из деталей на свалке и пытаются уйти от надвигающейся бури."
+    },
+    "en": {
+      "kind": "Game",
+      "description": "A first-person multiplayer survival racing game built in Unreal Engine 5. Players build cars from scrapyard parts and try to outrun a storm."
+    }
+  }
+]

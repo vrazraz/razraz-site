@@ -1,16 +1,9 @@
 import siteJson from '../content/site.json'
-import layoutJson from '../content/layout.json'
 import blogJson from '../content/blog.json'
+import petProjectsJson from '../content/pet-projects.json'
 import resumeJson from '../content/resume.json'
 import resumeEnJson from '../content/resume.en.json'
 import type { Lang } from './i18n'
-
-export interface FrameRect {
-  x: number
-  y: number
-  w: number
-  h: number
-}
 
 export interface BlogPost {
   id: string
@@ -43,7 +36,7 @@ export interface TimelineEntry {
 }
 
 export const site = siteJson
-export const layout: Record<string, FrameRect> = layoutJson
+export const telegramUrl = site.social.find(({ label }) => label === 'Telegram')?.url
 
 export const resumeTimelines: Record<Lang, TimelineEntry[]> = {
   ru: resumeJson.timeline,
@@ -51,6 +44,18 @@ export const resumeTimelines: Record<Lang, TimelineEntry[]> = {
 }
 
 export const blogPosts: BlogPost[] = (blogJson.posts as BlogPost[]).filter((p) => !p.hidden)
+
+export function getPetProjects(lang: Lang) {
+  return petProjectsJson.map(project => ({
+    id: project.id,
+    title: project.title,
+    github: project.github,
+    post: project.postId ? blogPosts.find(post => post.id === project.postId) : undefined,
+    ...project[lang],
+  }))
+}
+
+export type PetProject = ReturnType<typeof getPetProjects>[number]
 
 function parseList(value: string | undefined): string[] {
   if (!value) return []

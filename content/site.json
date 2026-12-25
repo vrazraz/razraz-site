@@ -3,10 +3,10 @@
   "tagline": "AI-powered product designer",
   "email": "v.maticyn@gmail.com",
   "telegramChannel": "prouxui",
+  "projectArchive": "https://www.behance.net/vmatic",
   "metrikaId": "",
   "social": [
     { "label": "Telegram", "url": "https://t.me/nafanyah" },
-    { "label": "Behance", "url": "https://www.behance.net/vmatic" },
     { "label": "Gmail", "url": "mailto:v.maticyn@gmail.com" }
   ]
 }
