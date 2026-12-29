@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import blog from './content/blog.json'
 import site from './content/site.json'
@@ -17,6 +17,18 @@ interface Post {
 }
 
 const posts = (blog.posts as Post[]).filter((p) => !p.hidden)
+
+// Serve the static landing in public/ with the same directory URL as GitHub Pages.
+const spicyIndex: Connect.NextHandleFunction = (req, res, next) => {
+  const url = req.url ?? ''
+  const path = url.split('?')[0]
+  if (path === '/spicy') {
+    res.writeHead(302, { Location: url.replace('/spicy', '/spicy/') })
+    return res.end()
+  }
+  if (path === '/spicy/') req.url = '/spicy/index.html'
+  next()
+}
 
 /** Импорты вида `file.md?doc` отдают уже разобранный { meta, html }:
  *  markdown превращается в HTML при сборке, marked не едет в браузер. */
@@ -227,5 +239,12 @@ export default defineConfig({
       },
     },
   },
-  plugins: [markdownDocs(), react(), seoArtifacts()],
+  plugins: [
+    markdownDocs(), react(), seoArtifacts(),
+    {
+      name: 'spicy-index',
+      configureServer(server) { server.middlewares.use(spicyIndex) },
+      configurePreviewServer(server) { server.middlewares.use(spicyIndex) },
+    },
+  ],
 })

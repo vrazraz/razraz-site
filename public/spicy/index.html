@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Spicy — что занимает место на диске?</title>
+  <meta name="description" content="Бесплатный анализатор диска для Windows. Откройте диск или папку и найдите самые тяжёлые файлы на интерактивной диаграмме. Работает без установки.">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/spicy.png" type="image/png">
+  <script>try{if(localStorage.getItem("spicy-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="lib/gsap.min.js"></script>
+  <script defer src="lib/three.min.js"></script>
+  <script defer src="disk3d.js"></script>
+  <script defer src="sunburst.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M1 1h10.45v10.45H1zm11.55 0H23v10.45H12.55zM1 12.55h10.45V23H1zm11.55 0H23V23H12.55z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.25 4.3a1.85 1.85 0 0 1 2.79-1.6l13.06 7.7a1.86 1.86 0 0 1 0 3.2L8.04 21.3a1.85 1.85 0 0 1-2.79-1.6Z"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .297a12 12 0 0 0-3.79 23.388c.6.105.82-.26.82-.578l-.01-2.234c-3.338.726-4.042-1.412-4.042-1.412-.546-1.387-1.333-1.757-1.333-1.757-1.09-.745.083-.73.083-.73 1.205.084 1.838 1.237 1.838 1.237 1.07 1.834 2.808 1.304 3.492.997.107-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.932 0-1.31.47-2.382 1.236-3.222-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.3 1.23a11.508 11.508 0 0 1 6.009 0c2.29-1.552 3.296-1.23 3.296-1.23.654 1.652.243 2.873.119 3.176.77.84 1.235 1.912 1.235 3.222 0 4.61-2.806 5.625-5.479 5.921.43.37.815 1.103.815 2.222 0 1.606-.015 2.898-.015 3.293 0 .32.216.694.825.576A12 12 0 0 0 12 .297Z"/></symbol>
+  <symbol id="outside" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m9 5-7 7 7 7M2 12h20"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.6 14.08A9 9 0 0 1 9.92 3.4 9 9 0 1 0 20.6 14.08Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
+  <symbol id="drive" viewBox="0 0 24 24"><rect x="2" y="12" width="20" height="8" rx="2"/><path d="m2.3 13.1 3.1-8A1.9 1.9 0 0 1 7.2 4h9.6c.9 0 1.5.4 1.8 1.2l3.1 7.9M6 16h.01M10 16h.01"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 19V5a2 2 0 0 1 2-2h5l2.7 3H20a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><path d="M2 10h20"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M5 21V3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h3"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.5"/><path d="M9 1.5h6m-3 0v4m5.8 2.2L20 5.5M12 14l3.5-3.5"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M2.7 11A9.5 9.5 0 0 1 19 5.7l2 2m0-5V8h-5.3M21.3 13A9.5 9.5 0 0 1 5 18.3l-2-2m0 5V16h5.3"/></symbol>
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M2 12h20"/></symbol>
+  <symbol id="pie" viewBox="0 0 24 24"><path d="M10 3a9.1 9.1 0 1 0 11 11H10ZM14 2v8h8a9.7 9.7 0 0 0-8-8Z"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top">
+  <div class="wrap bar">
+    <div class="identity">
+      <a class="portfolio-back" href="../#/badge/pet-projects" title="Пет проекты">
+        <svg aria-hidden="true"><use href="#back"/></svg><span>Пет проекты</span>
+      </a>
+      <a href="#main" class="brand" aria-label="Spicy, в начало"><img src="assets/spicy.png" alt="" width="32" height="32">Spicy</a>
+    </div>
+    <nav aria-label="Разделы сайта" id="nav">
+      <a href="#performance">Скорость</a>
+      <a href="#features">Возможности</a>
+      <a class="narrow" href="https://github.com/vrazraz/Spicy" target="_blank" rel="noopener">GitHub <svg><use href="#outside"/></svg></a>
+    </nav>
+    <div class="actions">
+      <a class="gh" href="https://github.com/vrazraz/Spicy" target="_blank" rel="noopener"><svg><use href="#github"/></svg> GitHub <svg><use href="#outside"/></svg></a>
+      <button id="theme" aria-label="Включить тёмную тему" title="Включить тёмную тему"><svg><use href="#moon"/></svg></button>
+      <a class="button primary mini" href="https://github.com/vrazraz/Spicy/releases/latest/download/Spicy.exe"><svg><use href="#download"/></svg>Скачать</a>
+      <button id="menu" class="narrow" aria-label="Открыть меню" aria-controls="nav" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="hero-wrap">
+    <section class="wrap hero" aria-labelledby="headline">
+      <div class="intro">
+        <h1 id="headline"><span>Куда делось</span> <span>место на диске?</span></h1>
+        <p class="sub entry">Spicy показывает файлы и папки на&nbsp;интерактивной диаграмме. Чем больше сектор, тем больше места он&nbsp;занимает.</p>
+        <div class="cta entry">
+          <a class="button primary" href="https://github.com/vrazraz/Spicy/releases/latest/download/Spicy.exe"><svg><use href="#windows"/></svg>Скачать для Windows</a>
+          <button class="button secondary" data-watch aria-haspopup="dialog"><svg><use href="#play"/></svg>Смотреть видео <span>0:30</span></button>
+        </div>
+        <p class="details entry">Windows x64 <i></i> 4,7 МБ <i></i> Без установки</p>
+      </div>
+      <div class="demo" id="demo" role="group" aria-label="Демонстрационная диаграмма диска E">
+        <div class="map">
+          <div class="grid-bg"></div>
+          <div id="disk" aria-label="Папки и файлы на диске E" role="group" tabindex="0" aria-describedby="keys">
+            <svg id="plane" viewBox="-320 -320 640 640">
+              <g id="guide" aria-hidden="true"></g><g id="segments"></g>
+            </svg>
+          </div>
+          <button class="hub" id="hub" aria-label="Выбрать самую большую папку">
+            <svg><use href="#drive"/></svg><span id="nodeName">Диск E</span><strong id="nodeSize">780 ГБ</strong><span id="nodeNote">из 931 ГБ</span>
+          </button>
+          <svg id="leaders" viewBox="-320 -320 640 640" aria-hidden="true"></svg>
+          <div id="labels"></div>
+        </div>
+        <p class="sr" id="keys">Пример с демонстрационными данными. Выбирайте секторы стрелками. Для поворота объёмной диаграммы перетаскивайте её влево или вправо. Enter открывает папку, Esc возвращает назад.</p>
+        <span class="sr" id="status" role="status"></span>
+      </div>
+    </section>
+  </div>
+
+  <section class="stats-wrap" id="performance" aria-label="Результаты теста производительности">
+    <div class="wrap stats">
+      <i class="cross left"></i><i class="cross right"></i>
+      <div class="number" title="Средний объём ОЗУ после четырёх полных сканирований MFT без графического окна"><div class="metric-art" data-art="memory"></div><div><div class="value" data-value="122" data-unit="МиБ">122 <small>МиБ</small></div><p>средний расход ОЗУ</p></div></div>
+      <div class="number"><div class="metric-art" data-art="scan"></div><div><div class="value" data-value="6.91" data-unit="с">6,91 <small>с</small></div><p>полное сканирование MFT</p></div></div>
+      <div class="number"><div class="metric-art" data-art="refresh"></div><div><div class="value" data-value="88" data-unit="мс">88 <small>мс</small></div><p>обновление по журналу USN</p></div></div>
+    </div>
+  </section>
+
+  <section class="wrap capabilities" id="features" aria-label="Возможности Spicy">
+    <div class="walkthrough">
+      <div class="steps">
+        <div class="step active">
+          <h2><button aria-expanded="true" aria-controls="how1"><svg><use href="#drive"/></svg>Выберите диск<span></span></button></h2>
+          <div id="how1"><p>Каждый сектор показывает, насколько заполнен диск. Нажмите на него для сканирования или перетащите в окно отдельную папку.</p></div>
+        </div>
+        <div class="step">
+          <h2><button aria-expanded="false" aria-controls="how2"><svg><use href="#pie"/></svg>Найдите крупные папки<span></span></button></h2>
+          <div id="how2" hidden><p>Наведите курсор на сектор. В центре появятся название, размер и доля папки. Нажмите, чтобы рассмотреть её содержимое.</p></div>
+        </div>
+        <div class="step">
+          <h2><button aria-expanded="false" aria-controls="how3"><svg><use href="#folder"/></svg>Освободите место<span></span></button></h2>
+          <div id="how3" hidden><p>Щёлкните правой кнопкой по файлу, чтобы открыть его в Проводнике или переместить в корзину. Spicy обновит диаграмму без нового сканирования.</p></div>
+        </div>
+      </div>
+      <div class="screen" aria-live="polite">
+        <div class="window">
+          <div class="titlebar"><img width="16" height="16" src="assets/spicy.png" alt="">Spicy<span></span></div>
+          <div id="shots">
+            <img src="assets/drive-light.webp" width="1440" height="995" loading="lazy" alt="Выбор диска в Spicy">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <a class="brand" href="#main"><img width="26" height="26" src="assets/spicy.png" alt="">Spicy</a>
+  <a href="https://github.com/vrazraz/Spicy/blob/main/LICENSE" target="_blank" rel="noopener">Лицензия MIT</a>
+  <a href="https://github.com/vrazraz/Spicy/releases" target="_blank" rel="noopener">Все версии</a>
+  <a href="https://github.com/vrazraz/Spicy" target="_blank" rel="noopener">GitHub <svg><use href="#outside"/></svg></a>
+  <a class="top-link" href="#main" aria-label="Вернуться наверх"><svg><use href="#up"/></svg></a>
+</footer>
+<dialog id="movie" aria-label="Шоурил Spicy">
+  <button id="closeMovie" aria-label="Закрыть видео" autofocus><svg><use href="#close"/></svg></button>
+  <video controls playsinline poster="assets/preview.webp" preload="none" src="assets/spicy.mp4" aria-label="Обзор Spicy за 30 секунд"></video>
+</dialog>
+</body>
+</html>

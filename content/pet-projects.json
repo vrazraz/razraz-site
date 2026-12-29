@@ -26,16 +26,16 @@
     }
   },
   {
-    "id": "spaci",
-    "title": "Spaci",
-    "github": "https://github.com/vrazraz/spaci",
+    "id": "spicy",
+    "title": "Spicy",
+    "github": "https://github.com/vrazraz/Spicy",
     "ru": {
       "kind": "Визуализация",
-      "description": "Spaci показывает, что занимает место на диске в Windows. Каждое кольцо диаграммы соответствует уровню вложенности папок. По клику на сектор можно заглянуть внутрь папки, найти крупные файлы и открыть их в Проводнике."
+      "description": "Spicy показывает, что занимает место на диске в Windows. Каждое кольцо диаграммы соответствует уровню вложенности папок. По клику на сектор можно заглянуть внутрь папки, найти крупные файлы и открыть их в Проводнике."
     },
     "en": {
       "kind": "Visualization",
-      "description": "Spaci shows what takes up disk space on Windows. Each ring of the chart represents a level in the folder tree. Click a segment to explore a folder, spot large files and open them in File Explorer."
+      "description": "Spicy shows what takes up disk space on Windows. Each ring of the chart represents a level in the folder tree. Click a segment to explore a folder, spot large files and open them in File Explorer."
     }
   },
   {

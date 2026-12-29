@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import jsQR from 'jsqr'
 import { badgeLinks, drawTelegramQR, HEIGHT, LANGUAGE_BUTTONS, TELEGRAM_BOX, WIDTH } from '../src/badge/print'
 import { getPetProjects } from '../src/content'
-import { parseHash, routeHash } from '../src/hooks'
+import { parseHash, routeHash, routeHref } from '../src/hooks'
 
 describe('Badge and portfolio navigation', () => {
   it('keeps the language targets separate and above the first menu link', () => {
@@ -34,10 +34,12 @@ describe('Badge and portfolio navigation', () => {
     const links = badgeLinks(lang)
     expect(links.map(row => row.href)).toEqual([
       '#/badge/projects', '#/badge/pet-projects', '#/badge/blog', '#/badge/resume',
+      'https://getmentor.dev/mentor/vitaliy-matycin-1647',
       'https://t.me/nafanyah', 'mailto:v.maticyn@gmail.com',
     ])
     expect(links[0].label).toBe(lang === 'ru' ? 'Портфолио' : 'Portfolio')
     expect(links[1].label).toBe(lang === 'ru' ? 'Пет проекты' : 'Side projects')
+    expect(links[4].label).toBe(lang === 'ru' ? 'Менторство' : 'Mentorship')
     let end = 0
     for (const row of links) {
       expect(row.top).toBeGreaterThanOrEqual(end)
@@ -82,9 +84,16 @@ describe('Badge and portfolio navigation', () => {
     expect(projects.map(({ id, title, github, post }) => [id, title, github, post?.id])).toEqual([
       ['forma', 'Forma', undefined, undefined],
       ['skreen2go', 'Skreen2Go', 'https://github.com/vrazraz/skreen2go', '997'],
-      ['spaci', 'Spaci', 'https://github.com/vrazraz/spaci', undefined],
+      ['spicy', 'Spicy', 'https://github.com/vrazraz/Spicy', undefined],
       ['drive2die', 'drive2die', undefined, '1005'],
     ])
+  })
+  it.each([false, true])('opens Spicy and its old links with the correct return mode (page=%s)', page => {
+    const destination = page ? './spicy/?from=page' : './spicy/'
+    expect(routeHref(page, 'pet-projects', 'spicy')).toBe(destination)
+    expect(routeHref(page, 'pet-projects', 'spaci')).toBe(destination)
+    expect(routeHref(page, 'pet-projects', 'forma')).toBe(routeHash(page, 'pet-projects', 'forma'))
+    expect(routeHref(page, 'projects', 'spicy')).toBe(routeHash(page, 'projects', 'spicy'))
   })
   it('retains existing case URLs', () => {
     expect(parseHash('#/projects/03-submarine')).toMatchObject({ page: false, projectSlug: '03-submarine' })

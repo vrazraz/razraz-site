@@ -54,19 +54,33 @@ export function routeHash(page: boolean, section: string, detail?: string) {
   return '#/' + prefix + section + (detail ? '/' + encodeURIComponent(detail) : '')
 }
 
+function landingHref(page: boolean, section: string, detail?: string | null) {
+  if (section !== 'pet-projects' || (detail !== 'spicy' && detail !== 'spaci')) return null
+  return page ? './spicy/?from=page' : './spicy/'
+}
+
+export function routeHref(page: boolean, section: string, detail?: string) {
+  return landingHref(page, section, detail) ?? routeHash(page, section, detail)
+}
+
 const currentRoute = () => parseHash(window.location.hash)
 
 export function useHashRoute() {
   const [route, setRoute] = useState(currentRoute)
+  // Old links to the Spaci dialog should open the landing without adding a history entry.
+  const redirect = landingHref(route.page, route.section, route.projectSlug)
+  useEffect(() => {
+    if (redirect) window.location.replace(redirect)
+  }, [redirect])
   useEffect(() => {
     const onChange = () => setRoute(currentRoute())
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
   const navigate = useCallback((section: string, detail?: string) => {
-    const next = routeHash(route.page, section, detail)
+    const next = routeHref(route.page, section, detail)
     if (next === window.location.hash) setRoute(currentRoute())
-    else window.location.hash = next
+    else window.location.assign(next)
   }, [route.page])
-  return { route, navigate }
+  return { route, navigate, redirect }
 }

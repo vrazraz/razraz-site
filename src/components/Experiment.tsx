@@ -15,6 +15,18 @@ interface Props {
   navigate: (section: string, detail?: string) => void
 }
 
+const inkLoop = 'M31 98 Q-6 52 45 30 C85 12 184 13 261 10 S406 13 494 10 Q601 5 681 10 C755 14 844 1 874 37 Q899 70 872 98 C845 126 744 119 675 123 S512 119 423 124 Q317 130 224 124 C147 120 55 136 24 87'
+
+function BadgeLinkOutline() {
+  return (
+    <svg className="badge-outline" viewBox="0 0 900 136" preserveAspectRatio="none"
+      aria-hidden="true" fill="none" strokeLinecap="round">
+      <path d={inkLoop} stroke="currentColor" strokeWidth="5.5"
+        strokeDasharray="30 15 22 14 34 16 27 13 20 15 31 17 25 13" />
+    </svg>
+  )
+}
+
 export function Experiment({ route, navigate }: Props) {
   const { lang, setLang, s } = useI18n()
   const ru = lang === 'ru'
@@ -160,6 +172,7 @@ export function Experiment({ route, navigate }: Props) {
               <a key={href} href={href} target={href.startsWith('https:') ? '_blank' : undefined}
                 rel="noreferrer" style={{ top: top / HEIGHT * 100 + '%', height: height / HEIGHT * 100 + '%' }}>
                 <span>{label}</span>
+                <BadgeLinkOutline />
               </a>
             ))}
           </nav>

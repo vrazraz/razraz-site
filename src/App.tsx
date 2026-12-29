@@ -39,9 +39,11 @@ function useMetrika(id: string | undefined) {
 export default function App() {
   const { lang } = useI18n()
   const { theme, toggleTheme } = useTheme()
-  const { route, navigate } = useHashRoute()
+  const { route, navigate, redirect } = useHashRoute()
   const [unlocked, setUnlocked] = useState<ReadonlySet<string>>(new Set())
   useMetrika(site.metrikaId || undefined)
+
+  if (redirect) return null
 
   const post = route.postId ? blogPosts.find((p) => p.id === route.postId) : undefined
   // Older side project links used the Telegram post ID.

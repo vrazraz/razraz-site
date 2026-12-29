@@ -11,19 +11,22 @@ export const SLOT_Y = 100
 const INK = '#171716'
 const PAPER = '#f5f4ee'
 const BACK_INSET = 115
-const ROW_HEIGHT = 152
+const ROW_HEIGHT = 136
 const MENU_TOP = 198
-const CONTACT_TOP = 966
+const CONTACT_TOP = 1000
 export const TELEGRAM_BOX = { left: 28, top: 1173, width: 570, height: 264 }
 export const LANGUAGE_BUTTONS = (['en', 'ru'] as const).map((id, index) => ({
   id, left: 620 + index * 150, top: 15, width: 150, height: 170,
 }))
 
 export function badgeLinks(lang: Lang) {
-  const { sections } = STR[lang]
-  const pages = BADGE_SECTIONS.map((id, index) => ({
-    label: sections[id], href: routeHash(false, id),
-    top: MENU_TOP + index * ROW_HEIGHT, height: ROW_HEIGHT,
+  const { sections, mentorship } = STR[lang]
+  const menu = [
+    ...BADGE_SECTIONS.map(id => ({ label: sections[id], href: routeHash(false, id) })),
+    { label: mentorship, href: site.mentorshipUrl },
+  ]
+  const pages = menu.map((link, index) => ({
+    ...link, top: MENU_TOP + index * ROW_HEIGHT, height: ROW_HEIGHT,
   }))
   const contacts = site.social.map(({ url, label }, index) => ({
     label: label === 'Gmail' ? 'Email' : label, href: url,
@@ -183,10 +186,7 @@ function front(c: Context, lang: Lang, photo: HTMLImageElement) {
   c.clip()
   c.fillStyle = '#c6c5c0'
   c.fillRect(57, 186, 886, 693)
-  if (photo.naturalWidth) {
-    c.filter = 'grayscale(100%) contrast(118%)'
-    c.drawImage(photo, 57, 186, 886, 886)
-  }
+  if (photo.naturalWidth) c.drawImage(photo, 57, 186, 886, 886)
   c.restore()
   sticker(c)
   c.fillStyle = INK
